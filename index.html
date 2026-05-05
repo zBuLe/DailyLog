@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Log</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#8b6f47">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Daily Log">
+<meta name="mobile-web-app-capable" content="yes">
+
+<style>
+  * { box-sizing: border-box; }
+
+  :root {
+    --bg: #faf8f3;
+    --surface: #ffffff;
+    --border: #e8e2d4;
+    --text: #2c2a26;
+    --muted: #7a766b;
+    --accent: #8b6f47;
+    --accent-bg: #f3ead8;
+    --danger: #b8543a;
+  }
+
+  body {
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 16px 16px 32px;
+    line-height: 1.4;
+    -webkit-text-size-adjust: 100%;
+    /* Safe areas for iOS standalone mode */
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+  }
+
+  .container { max-width: 720px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  h1 { margin: 0; font-size: 22px; font-weight: 600; }
+
+  .date-input {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+
+  .section h2 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+
+  .field {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 0;
+  }
+
+  .field.textarea-row { align-items: start; padding: 6px 0; }
+  .field label { font-size: 14px; color: var(--muted); }
+
+  .field input[type="text"],
+  .field textarea {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #fcfbf7;
+    color: var(--text);
+    width: 100%;
+  }
+
+  .field input:focus, .field textarea:focus,
+  .dynamic-row input:focus, .dynamic-row select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: white;
+    box-shadow: 0 0 0 2px var(--accent-bg);
+  }
+
+  .field textarea { resize: vertical; min-height: 38px; font-family: inherit; }
+
+  .money-wrap { display: flex; align-items: center; gap: 4px; }
+  .money-wrap .prefix { color: var(--muted); font-size: 14px; }
+  .money-wrap input { flex: 1; }
+
+  .dynamic-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .dynamic-row { display: flex; gap: 6px; align-items: center; }
+  .dynamic-row > input[type="text"] {
+    flex: 1;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #fcfbf7;
+    color: var(--text);
+  }
+
+  .fluid-row .fluid-amount {
+    flex: 0 0 80px;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #fcfbf7;
+    color: var(--text);
+    text-align: right;
+  }
+  .fluid-row .fluid-unit { color: var(--muted); font-size: 14px; }
+  .fluid-row .fluid-type {
+    flex: 1;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #fcfbf7;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .remove-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    font-size: 16px;
+    line-height: 1;
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .remove-btn:hover { color: var(--danger); border-color: var(--danger); }
+  .add-btn {
+    background: transparent;
+    color: var(--accent);
+    border: 1px dashed var(--border);
+    padding: 7px 12px;
+    font-size: 13px;
+    border-radius: 4px;
+    width: 100%;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 500;
+  }
+  .add-btn:hover { border-color: var(--accent); background: var(--accent-bg); }
+
+  .total {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .output-section { margin-top: 20px; }
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .output-header h2 {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight: 700;
+  }
+
+  .actions { display: flex; gap: 8px; }
+
+  button.primary, button.secondary {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  button.secondary { background: white; color: var(--accent); }
+  button.primary:active, button.secondary:active { transform: translateY(1px); }
+  button.copied { background: #5a8c46; border-color: #5a8c46; color: white; }
+
+  pre.output {
+    background: #2b2a26;
+    color: #f0ead8;
+    padding: 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    margin: 0;
+    overflow-x: auto;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+
+  .saved-indicator {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 8px;
+  }
+
+  @media (max-width: 540px) {
+    body { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+    .field { grid-template-columns: 1fr; gap: 2px; }
+    .field label { font-size: 12px; }
+    .section { padding: 12px; }
+    h1 { font-size: 18px; }
+    .fluid-row .fluid-amount { flex: 0 0 70px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Daily Log <span id="saved" class="saved-indicator"></span></h1>
+    <input type="date" id="date" class="date-input">
+  </header>
+
+  <div id="form"></div>
+
+  <div class="output-section">
+    <div class="output-header">
+      <h2>Markdown</h2>
+      <div class="actions">
+        <button id="reset" class="secondary" type="button">Reset</button>
+        <button id="copy" class="primary" type="button">Copy</button>
+      </div>
+    </div>
+    <pre class="output" id="output"></pre>
+  </div>
+</div>
+
+<script>
+const FLUID_TYPES = ['water', 'sports', 'soda', 'energy', 'milk', 'coffee'];
+const STORAGE_KEY = 'daily-log-state-v1';
+
+const template = [
+  { section: 'Fitbit', fields: [
+    { key: 'sleep', label: 'Sleep', placeholder: '6:53a–12:34p' },
+    { key: 'totalSleep', label: 'Total sleep' },
+    { key: 'weight', label: 'Weight' },
+    { key: 'calorieBurn', label: "Yesterday's calorie burn" },
+    { key: 'steps', label: "Yesterday's steps" },
+  ]},
+  { section: 'Day Start', fields: [
+    { key: 'wokeUp', label: 'Woke up' },
+    { key: 'startedReady', label: 'Started getting ready' },
+    { key: 'leftHome', label: 'Left home' },
+    { key: 'arrivedBusStop1', label: 'Arrived at bus stop' },
+    { key: 'onBus1', label: 'On bus' },
+    { key: 'offBus1', label: 'Off bus' },
+    { key: 'arrivedWork', label: 'Arrived at work' },
+    { key: 'clockIn', label: 'Clock in' },
+  ]},
+  { section: 'Food Packed', dynamic: true, placeholder: 'e.g. chicken: 3 thighs' },
+  { section: 'Bought Food', dynamic: true, placeholder: 'e.g. Monster Drink' },
+  { section: 'Fluid Intake', dynamic: true, multipart: 'fluid' },
+  { section: 'Day End', fields: [
+    { key: 'clockOut', label: 'Clock out' },
+    { key: 'leftBuilding', label: 'Left building' },
+    { key: 'arrivedBusStop2', label: 'Arrived at bus stop' },
+    { key: 'onBus2', label: 'On bus' },
+    { key: 'offBus2', label: 'Off bus' },
+    { key: 'arrivedHome', label: 'Arrived home' },
+    { key: 'inBed', label: 'In bed' },
+    { key: 'sleepStart', label: 'Sleep start' },
+  ]},
+  { section: 'Spending', showTotal: true, fields: [
+    { key: 'rideshareToWork', label: 'Rideshare to work', money: true },
+    { key: 'bus', label: 'Bus', money: true, defaultText: '0 if pass used' },
+    { key: 'preShiftSpend', label: 'Pre-shift', money: true },
+    { key: 'break1Spend', label: '1st break', money: true },
+    { key: 'lunchSpend', label: 'Lunch', money: true },
+    { key: 'break2Spend', label: '2nd break', money: true },
+    { key: 'postShiftSpend', label: 'Post-shift', money: true },
+    { key: 'rideshareHome', label: 'Rideshare home', money: true },
+    { key: 'other', label: 'Other', money: true },
+  ]},
+  { section: 'Notes', fields: [
+    { key: 'energy', label: 'Energy', textarea: true },
+    { key: 'hunger', label: 'Hunger', textarea: true },
+    { key: 'pain', label: 'Foot/knee pain', textarea: true },
+    { key: 'worked', label: 'What worked', textarea: true },
+    { key: 'failed', label: 'What failed', textarea: true },
+  ]},
+];
+
+// Dynamic list state
+const dynamicData = {};
+function defaultRowFor(section) {
+  return section.multipart === 'fluid' ? { amount: '', type: 'water' } : '';
+}
+template.filter(s => s.dynamic).forEach(s => dynamicData[s.section] = [defaultRowFor(s)]);
+
+function el(tag, props = {}, ...children) {
+  const e = document.createElement(tag);
+  Object.entries(props).forEach(([k, v]) => {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+    else e[k] = v;
+  });
+  children.flat().forEach(c => {
+    if (c == null) return;
+    e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  });
+  return e;
+}
+
+function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
+
+function renderListFor(section) {
+  if (section.multipart === 'fluid') renderFluidList(section);
+  else renderDynamicList(section);
+}
+
+function renderDynamicList(section) {
+  const list = document.getElementById('list-' + slug(section.section));
+  list.innerHTML = '';
+  const items = dynamicData[section.section];
+  items.forEach((val, i) => {
+    const row = el('div', { class: 'dynamic-row' });
+    const input = el('input', {
+      type: 'text', value: val,
+      placeholder: section.placeholder || '',
+    });
+    input.addEventListener('input', e => {
+      dynamicData[section.section][i] = e.target.value;
+      update();
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        dynamicData[section.section].splice(i + 1, 0, '');
+        renderDynamicList(section);
+        const inputs = list.querySelectorAll('input');
+        if (inputs[i + 1]) inputs[i + 1].focus();
+        update();
+      } else if (e.key === 'Backspace' && e.target.value === '' && items.length > 1) {
+        e.preventDefault();
+        dynamicData[section.section].splice(i, 1);
+        renderDynamicList(section);
+        const inputs = list.querySelectorAll('input');
+        const target = inputs[Math.max(0, i - 1)];
+        if (target) {
+          target.focus();
+          target.setSelectionRange(target.value.length, target.value.length);
+        }
+        update();
+      }
+    });
+    row.appendChild(input);
+
+    const removeBtn = el('button', { type: 'button', class: 'remove-btn', title: 'Remove' }, '×');
+    removeBtn.addEventListener('click', () => {
+      dynamicData[section.section].splice(i, 1);
+      if (dynamicData[section.section].length === 0) dynamicData[section.section].push('');
+      renderDynamicList(section);
+      update();
+    });
+    row.appendChild(removeBtn);
+    list.appendChild(row);
+  });
+}
+
+function renderFluidList(section) {
+  const list = document.getElementById('list-' + slug(section.section));
+  list.innerHTML = '';
+  const items = dynamicData[section.section];
+  items.forEach((row, i) => {
+    const rowEl = el('div', { class: 'dynamic-row fluid-row' });
+
+    const amountInput = el('input', {
+      type: 'text', inputMode: 'decimal', value: row.amount,
+      placeholder: '20', class: 'fluid-amount',
+    });
+    amountInput.addEventListener('input', e => {
+      dynamicData[section.section][i].amount = e.target.value;
+      update();
+    });
+    amountInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const prevType = dynamicData[section.section][i].type;
+        dynamicData[section.section].splice(i + 1, 0, { amount: '', type: prevType });
+        renderFluidList(section);
+        const inputs = list.querySelectorAll('input.fluid-amount');
+        if (inputs[i + 1]) inputs[i + 1].focus();
+        update();
+      } else if (e.key === 'Backspace' && e.target.value === '' && items.length > 1) {
+        e.preventDefault();
+        dynamicData[section.section].splice(i, 1);
+        renderFluidList(section);
+        const inputs = list.querySelectorAll('input.fluid-amount');
+        const target = inputs[Math.max(0, i - 1)];
+        if (target) {
+          target.focus();
+          target.setSelectionRange(target.value.length, target.value.length);
+        }
+        update();
+      }
+    });
+    rowEl.appendChild(amountInput);
+
+    rowEl.appendChild(el('span', { class: 'fluid-unit' }, 'oz'));
+
+    const select = el('select', { class: 'fluid-type' });
+    FLUID_TYPES.forEach(type => {
+      const opt = el('option', { value: type }, type);
+      if (type === row.type) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.addEventListener('change', e => {
+      dynamicData[section.section][i].type = e.target.value;
+      update();
+    });
+    rowEl.appendChild(select);
+
+    const removeBtn = el('button', { type: 'button', class: 'remove-btn', title: 'Remove' }, '×');
+    removeBtn.addEventListener('click', () => {
+      dynamicData[section.section].splice(i, 1);
+      if (dynamicData[section.section].length === 0) {
+        dynamicData[section.section].push({ amount: '', type: 'water' });
+      }
+      renderFluidList(section);
+      update();
+    });
+    rowEl.appendChild(removeBtn);
+
+    list.appendChild(rowEl);
+  });
+}
+
+function renderForm() {
+  const container = document.getElementById('form');
+  template.forEach(section => {
+    const sectionEl = el('div', { class: 'section' });
+    sectionEl.appendChild(el('h2', {}, section.section));
+
+    if (section.dynamic) {
+      const list = el('div', { class: 'dynamic-list', id: 'list-' + slug(section.section) });
+      sectionEl.appendChild(list);
+
+      const addBtn = el('button', { type: 'button', class: 'add-btn' }, '+ Add item');
+      addBtn.addEventListener('click', () => {
+        if (section.multipart === 'fluid') {
+          const arr = dynamicData[section.section];
+          const prevType = arr.length > 0 ? arr[arr.length - 1].type : 'water';
+          arr.push({ amount: '', type: prevType });
+          renderFluidList(section);
+          const inputs = list.querySelectorAll('input.fluid-amount');
+          const last = inputs[inputs.length - 1];
+          if (last) last.focus();
+        } else {
+          dynamicData[section.section].push('');
+          renderDynamicList(section);
+          const inputs = list.querySelectorAll('input');
+          const last = inputs[inputs.length - 1];
+          if (last) last.focus();
+        }
+      });
+      sectionEl.appendChild(addBtn);
+
+      container.appendChild(sectionEl);
+      renderListFor(section);
+      return;
+    }
+
+    section.fields.forEach(f => {
+      const row = el('div', { class: f.textarea ? 'field textarea-row' : 'field' });
+      row.appendChild(el('label', { htmlFor: f.key }, f.label));
+
+      let input;
+      if (f.money) {
+        const wrap = el('div', { class: 'money-wrap' });
+        wrap.appendChild(el('span', { class: 'prefix' }, '$'));
+        input = el('input', {
+          type: 'text', id: f.key, inputMode: 'decimal',
+          placeholder: f.defaultText || '',
+        });
+        input.dataset.key = f.key;
+        input.addEventListener('input', update);
+        wrap.appendChild(input);
+        row.appendChild(wrap);
+      } else if (f.textarea) {
+        input = el('textarea', { id: f.key, rows: 1 });
+        input.dataset.key = f.key;
+        input.addEventListener('input', update);
+        row.appendChild(input);
+      } else {
+        input = el('input', {
+          type: 'text', id: f.key,
+          placeholder: f.placeholder || '',
+        });
+        input.dataset.key = f.key;
+        input.addEventListener('input', update);
+        row.appendChild(input);
+      }
+      sectionEl.appendChild(row);
+    });
+
+    if (section.showTotal) {
+      sectionEl.appendChild(el('div', { class: 'total', id: 'total' }, 'Total spending: $0.00'));
+    }
+
+    container.appendChild(sectionEl);
+  });
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return `${m}/${d}/${y}`;
+}
+
+function getValue(key) {
+  const el = document.getElementById(key);
+  return el ? el.value.trim() : '';
+}
+
+function calculateTotal() {
+  let total = 0;
+  template.find(s => s.section === 'Spending').fields.forEach(f => {
+    const v = getValue(f.key);
+    const n = parseFloat(v.replace(/[^0-9.\-]/g, ''));
+    if (!isNaN(n)) total += n;
+  });
+  return total;
+}
+
+function generate() {
+  const date = formatDate(document.getElementById('date').value);
+  let md = '## ' + date + '\n';
+
+  template.forEach(section => {
+    md += '### ' + section.section + '\n';
+
+    if (section.dynamic) {
+      const items = dynamicData[section.section] || [];
+      if (section.multipart === 'fluid') {
+        items.forEach(row => {
+          const amount = (row.amount || '').trim();
+          if (amount) md += '- ' + amount + ' oz : ' + row.type + '\n';
+        });
+      } else {
+        items.forEach(item => {
+          const trimmed = item.trim();
+          if (trimmed) md += '- ' + trimmed + '\n';
+        });
+      }
+      return;
+    }
+
+    section.fields.forEach(f => {
+      const v = getValue(f.key);
+      if (f.money) {
+        if (v === '' && f.defaultText) {
+          md += '- ' + f.label + ': $' + f.defaultText + '\n';
+        } else {
+          md += '- ' + f.label + ': $' + v + '\n';
+        }
+      } else {
+        md += '- ' + f.label + ': ' + v + '\n';
+      }
+    });
+    if (section.showTotal) {
+      const total = calculateTotal();
+      const totalStr = total === 0 ? '' : total.toFixed(2);
+      md += '- Total spending: $' + totalStr + '\n';
+    }
+  });
+
+  return md.trimEnd();
+}
+
+// --- Persistence ---
+let saveTimer = null;
+function saveState() {
+  try {
+    const fields = {};
+    document.querySelectorAll('input[data-key], textarea[data-key]').forEach(el => {
+      fields[el.dataset.key] = el.value;
+    });
+    const state = {
+      date: document.getElementById('date').value,
+      fields,
+      dynamic: dynamicData,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    flashSaved();
+  } catch (e) { /* quota or private mode — ignore */ }
+}
+
+function flashSaved() {
+  const ind = document.getElementById('saved');
+  ind.textContent = '· saved';
+  clearTimeout(flashSaved._t);
+  flashSaved._t = setTimeout(() => { ind.textContent = ''; }, 1200);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const state = JSON.parse(raw);
+    if (state.date) document.getElementById('date').value = state.date;
+    if (state.fields) {
+      Object.entries(state.fields).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+    }
+    if (state.dynamic) {
+      Object.keys(dynamicData).forEach(key => {
+        if (Array.isArray(state.dynamic[key]) && state.dynamic[key].length > 0) {
+          dynamicData[key] = state.dynamic[key];
+        }
+      });
+      template.filter(s => s.dynamic).forEach(s => renderListFor(s));
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+function update() {
+  const total = calculateTotal();
+  const totalEl = document.getElementById('total');
+  if (totalEl) totalEl.textContent = 'Total spending: $' + total.toFixed(2);
+  document.getElementById('output').textContent = generate();
+  // Debounced save
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 400);
+}
+
+// --- Init ---
+const today = new Date();
+const yyyy = today.getFullYear();
+const mm = String(today.getMonth() + 1).padStart(2, '0');
+const dd = String(today.getDate()).padStart(2, '0');
+document.getElementById('date').value = yyyy + '-' + mm + '-' + dd;
+document.getElementById('date').addEventListener('change', update);
+
+renderForm();
+loadState();
+update();
+
+// Copy
+document.getElementById('copy').addEventListener('click', async () => {
+  const btn = document.getElementById('copy');
+  const text = generate();
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+  btn.textContent = 'Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+});
+
+// Reset
+document.getElementById('reset').addEventListener('click', () => {
+  if (!confirm('Clear all fields?')) return;
+  document.querySelectorAll('input[data-key], textarea[data-key]').forEach(el => el.value = '');
+  template.filter(s => s.dynamic).forEach(s => {
+    dynamicData[s.section] = [defaultRowFor(s)];
+    renderListFor(s);
+  });
+  localStorage.removeItem(STORAGE_KEY);
+  update();
+});
+
+// Service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => {
+      console.log('SW registration failed:', err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>

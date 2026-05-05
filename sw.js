@@ -1,5 +1,5 @@
 // Bump this when you change any cached file
-const CACHE = 'daily-log-v1';
+const CACHE = 'daily-log-v2';
 
 const ASSETS = [
   './',
@@ -24,8 +24,6 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Network-first for navigations (so updates show up quickly when online),
-// cache-first for everything else (icons, manifest).
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;

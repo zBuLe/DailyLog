@@ -37,7 +37,6 @@
     padding: 16px 16px 32px;
     line-height: 1.4;
     -webkit-text-size-adjust: 100%;
-    /* Safe areas for iOS standalone mode */
     padding-top: max(16px, env(safe-area-inset-top));
     padding-left: max(16px, env(safe-area-inset-left));
     padding-right: max(16px, env(safe-area-inset-right));
@@ -121,6 +120,33 @@
   .money-wrap { display: flex; align-items: center; gap: 4px; }
   .money-wrap .prefix { color: var(--muted); font-size: 14px; }
   .money-wrap input { flex: 1; }
+
+  /* Time field with focus-revealed timestamp button */
+  .time-wrap { display: flex; align-items: center; gap: 6px; }
+  .time-wrap input { flex: 1; }
+  .time-stamp-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-family: inherit;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-4px);
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  .time-wrap:focus-within .time-stamp-btn {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+  .time-stamp-btn:active { background: var(--accent); color: white; }
 
   .dynamic-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
   .dynamic-row { display: flex; gap: 6px; align-items: center; }
@@ -284,38 +310,38 @@
 
 <script>
 const FLUID_TYPES = ['water', 'sports', 'soda', 'energy', 'milk', 'coffee'];
-const STORAGE_KEY = 'daily-log-state-v1';
+const STORAGE_KEY = 'daily-log-state-v2';
 
 const template = [
   { section: 'Fitbit', fields: [
-    { key: 'sleep', label: 'Sleep', placeholder: '6:53a–12:34p' },
+    { key: 'sleepStart', label: 'Sleep start', time: true, placeholder: '6:53a' },
+    { key: 'sleepEnd', label: 'Sleep end', time: true, placeholder: '12:34p' },
     { key: 'totalSleep', label: 'Total sleep' },
     { key: 'weight', label: 'Weight' },
     { key: 'calorieBurn', label: "Yesterday's calorie burn" },
     { key: 'steps', label: "Yesterday's steps" },
   ]},
   { section: 'Day Start', fields: [
-    { key: 'wokeUp', label: 'Woke up' },
-    { key: 'startedReady', label: 'Started getting ready' },
-    { key: 'leftHome', label: 'Left home' },
-    { key: 'arrivedBusStop1', label: 'Arrived at bus stop' },
-    { key: 'onBus1', label: 'On bus' },
-    { key: 'offBus1', label: 'Off bus' },
-    { key: 'arrivedWork', label: 'Arrived at work' },
-    { key: 'clockIn', label: 'Clock in' },
+    { key: 'wokeUp', label: 'Woke up', time: true },
+    { key: 'startedReady', label: 'Started getting ready', time: true },
+    { key: 'leftHome', label: 'Left home', time: true },
+    { key: 'arrivedBusStop1', label: 'Arrived at bus stop', time: true },
+    { key: 'onBus1', label: 'On bus', time: true },
+    { key: 'offBus1', label: 'Off bus', time: true },
+    { key: 'arrivedWork', label: 'Arrived at work', time: true },
+    { key: 'clockIn', label: 'Clock in', time: true },
   ]},
   { section: 'Food Packed', dynamic: true, placeholder: 'e.g. chicken: 3 thighs' },
   { section: 'Bought Food', dynamic: true, placeholder: 'e.g. Monster Drink' },
   { section: 'Fluid Intake', dynamic: true, multipart: 'fluid' },
   { section: 'Day End', fields: [
-    { key: 'clockOut', label: 'Clock out' },
-    { key: 'leftBuilding', label: 'Left building' },
-    { key: 'arrivedBusStop2', label: 'Arrived at bus stop' },
-    { key: 'onBus2', label: 'On bus' },
-    { key: 'offBus2', label: 'Off bus' },
-    { key: 'arrivedHome', label: 'Arrived home' },
-    { key: 'inBed', label: 'In bed' },
-    { key: 'sleepStart', label: 'Sleep start' },
+    { key: 'clockOut', label: 'Clock out', time: true },
+    { key: 'leftBuilding', label: 'Left building', time: true },
+    { key: 'arrivedBusStop2', label: 'Arrived at bus stop', time: true },
+    { key: 'onBus2', label: 'On bus', time: true },
+    { key: 'offBus2', label: 'Off bus', time: true },
+    { key: 'arrivedHome', label: 'Arrived home', time: true },
+    { key: 'inBed', label: 'In bed', time: true },
   ]},
   { section: 'Spending', showTotal: true, fields: [
     { key: 'rideshareToWork', label: 'Rideshare to work', money: true },
@@ -359,6 +385,17 @@ function el(tag, props = {}, ...children) {
 }
 
 function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
+
+// Format current time as "6:53a" / "12:34p"
+function nowStamp() {
+  const d = new Date();
+  let h = d.getHours();
+  const m = d.getMinutes();
+  const ampm = h >= 12 ? 'p' : 'a';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return h + ':' + String(m).padStart(2, '0') + ampm;
+}
 
 function renderListFor(section) {
   if (section.multipart === 'fluid') renderFluidList(section);
@@ -482,6 +519,30 @@ function renderFluidList(section) {
   });
 }
 
+function makeTimeField(f) {
+  const wrap = el('div', { class: 'time-wrap' });
+  const input = el('input', {
+    type: 'text', id: f.key,
+    placeholder: f.placeholder || '',
+  });
+  input.dataset.key = f.key;
+  input.addEventListener('input', update);
+  wrap.appendChild(input);
+
+  const stampBtn = el('button', { type: 'button', class: 'time-stamp-btn' }, 'Now');
+  // Prevent the button press from stealing focus from the input.
+  // mousedown fires before focus moves; preventDefault keeps focus on the input.
+  stampBtn.addEventListener('mousedown', e => e.preventDefault());
+  stampBtn.addEventListener('click', () => {
+    input.value = nowStamp();
+    input.focus();
+    update();
+  });
+  wrap.appendChild(stampBtn);
+
+  return wrap;
+}
+
 function renderForm() {
   const container = document.getElementById('form');
   template.forEach(section => {
@@ -522,7 +583,9 @@ function renderForm() {
       row.appendChild(el('label', { htmlFor: f.key }, f.label));
 
       let input;
-      if (f.money) {
+      if (f.time) {
+        row.appendChild(makeTimeField(f));
+      } else if (f.money) {
         const wrap = el('div', { class: 'money-wrap' });
         wrap.appendChild(el('span', { class: 'prefix' }, '$'));
         input = el('input', {
@@ -678,7 +741,6 @@ function update() {
   const totalEl = document.getElementById('total');
   if (totalEl) totalEl.textContent = 'Total spending: $' + total.toFixed(2);
   document.getElementById('output').textContent = generate();
-  // Debounced save
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveState, 400);
 }
